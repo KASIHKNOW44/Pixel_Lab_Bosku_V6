@@ -1,0 +1,20 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Zygisk
+        run: |
+          curl -fsSL -o jni/zygisk.hpp https://raw.githubusercontent.com/topjohnwu/zygisk-module-sample/master/module/jni/zygisk.hpp
+          BIN=$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin
+          mkdir -p module/zygisk
+          for p in arm64-v8a:aarch64-linux-android26 armeabi-v7a:armv7a-linux-androideabi26; do
+            $BIN/${p#*:}-clang++ -shared -fPIC -O2 -std=c++17 -fno-exceptions -fno-rtti -static-libstdc++ \
+              -Wl,-z,max-page-size=16384 -Ijni jni/spoof.cpp -o module/zygisk/${p%:*}.so
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pixel_Lab_Bosku_V6
+          path: module/

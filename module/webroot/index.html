@@ -1,0 +1,289 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pixel Lab</title><style>
+:root{--bg:#e8f7f4;--s:#fff;--s2:#d5efea;--line:#17324d1f;--t:#17324d;--m:#5c7a8c;--a:#ff7a9c}
+*{box-sizing:border-box}body{margin:0;padding:16px 14px 30px;font:15px system-ui,sans-serif;background:var(--bg);color:var(--t)}
+h1{font-size:21px;margin:0 0 2px;user-select:none}.sub{color:var(--m);font-size:13px;margin:0}
+.card{margin-top:14px;padding:14px;border-radius:20px;background:var(--s);box-shadow:0 0 0 1px var(--line)}
+#stage{display:flex;gap:12px;align-items:center;min-height:148px}#cat{width:112px;height:112px;flex:0 0 112px;image-rendering:pixelated;touch-action:manipulation}
+#right{flex:1;position:relative;min-height:96px}#facts{color:var(--m);font-size:12px;transition:.2s}#facts b{display:block;color:var(--t);font-size:17px;margin-bottom:8px}#mini{width:40px;height:40px;image-rendering:pixelated;flex:0 0 40px}
+.bubble{background:#fff8e6;color:#241f2b;border:2.5px solid #24212c;border-radius:16px;padding:11px 13px;font-weight:650;font-size:14px;line-height:1.4}
+#say{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%)}[hidden]{display:none!important}#gauge{display:none;width:100%;image-rendering:pixelated;background:#fff;border-radius:12px}.dance #gauge{display:block}.dance #facts,.dance #say{display:none}
+#float{position:fixed;top:10px;left:14px;right:14px;z-index:5;display:flex;gap:10px;align-items:center;transition:.25s}
+#float.out{opacity:0;transform:translateY(-12px);pointer-events:none}
+input[type=search]{width:100%;font:inherit;color:var(--t);background:var(--s);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:14px}
+.tabs{display:flex;gap:8px;margin:10px 0}button{font:inherit;color:var(--t);background:var(--s2);border:0;border-radius:999px;padding:8px 14px}
+button.on{background:var(--a);color:#fff;font-weight:700}
+.app{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.app img,.ph{width:36px;height:36px;border-radius:10px;background:var(--s2);flex:0 0 36px}
+.app div{flex:1;min-width:0;overflow-wrap:anywhere}.app small{display:block;color:var(--m);font-size:11px}
+dialog{width:100%;max-width:100%;margin:auto 0 0;max-height:75vh;background:var(--s);color:var(--t);border:0;border-radius:22px 22px 0 0;padding:16px}
+dialog::backdrop{background:#000a}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+</style></head><body>
+<h1 id="title">Pixel Lab</h1><p class="sub" id="stat">Memeriksa lab…</p>
+<div class="card" id="stage"><canvas id="cat" width="128" height="128" role="button" aria-label="Bosku si kucing oren"></canvas>
+<div id="right"><div id="facts">Di-spoof<b id="fN">0</b>Pixel terakhir<b id="fL">belum ada</b></div><div class="bubble" id="say" aria-live="polite" hidden></div><canvas id="gauge" width="40" height="26" aria-label="Cortisol low"></canvas></div></div>
+<div class="bubble out" id="float"><canvas id="mini" width="128" height="128"></canvas><span></span></div>
+<input type="search" id="q" placeholder="Cari aplikasi…">
+<div class="tabs"><button data-f="user" class="on">Aplikasimu</button><button data-f="on">Di-spoof</button><button data-f="all">Semua</button></div>
+<div id="list"></div>
+<dialog id="dlg"><b id="dname"></b><div class="grid" id="grid"></div></dialog>
+<script>
+const $=id=>document.getElementById(id),MOD='/data/adb/modules/PixelLabBosku';
+const P='sailfish:1,marlin:1 XL,walleye:2,taimen:2 XL,blueline:3,crosshatch:3 XL,sargo:3a,bonito:3a XL,flame:4,coral:4 XL,sunfish:4a,bramble:4a (5G),redfin:5,barbet:5a,oriole:6,raven:6 Pro,bluejay:6a,panther:7,cheetah:7 Pro,lynx:7a,felix:Fold,shiba:8,husky:8 Pro,akita:8a,tokay:9,caiman:9 Pro,komodo:9 Pro XL,comet:9 Pro Fold,tegu:9a,frankel:10,blazer:10 Pro,mustang:10 Pro XL,rango:10 Pro Fold,stallion:10a,cubs:11,grizzly:11 Pro,kodiak:11 Pro XL,yogi:11 Pro Fold'.split(',').map(s=>{const[c,n]=s.split(':');return[c,'Pixel '+n]}).reverse();
+const name=c=>(P.find(p=>p[0]===c)||[])[1];
+let sel={},apps=[],user=new Set,filter='user',cur,n=0;
+function sh(cmd){return new Promise(r=>{if(!window.ksu)return r({e:1,o:''});const f='cb'+(++n);window[f]=(e,o)=>{delete window[f];r({e,o})};ksu.exec(cmd,'{}',f)})}
+const rnd=a=>a[Math.random()*a.length|0];
+const Sprite = (() => {
+  const N = 32;
+  const PAL = {
+    k:'#24212c', g:'#f49a3a', d:'#c8661c', w:'#fff6e8', s:'#f8ddb8', p:'#f4a3b4', P:'#e5809a',
+    r:'#ef4f5f', b:'#7cc7ff', y:'#ffc22e', h:'#2f323d', H:'#555a69', o:'#ffe08a', n:'#ffffff', z:'#8d4a5c'
+  };
+  const mk = () => Array.from({ length: N }, () => Array(N).fill(null));
+  const rows = (g, spec, c) => { for (const [y, x1, x2] of spec) for (let x = x1; x <= x2; x++) g[y][x] = c; };
+  const px = (g, list, c) => { for (const [x, y] of list) if (y >= 0 && y < N && x >= 0 && x < N) g[y][x] = c; };
+  const mir = list => list.map(([x, y]) => [N - 1 - x, y]);
+  const both = (g, list, c) => { px(g, list, c); px(g, mir(list), c); };
+  const outline = (g, c = 'k') => {
+    const o = g.map(r => r.slice());
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      if (g[y][x]) continue;
+      if ((y > 0 && g[y-1][x]) || (y < N-1 && g[y+1][x]) || (x > 0 && g[y][x-1]) || (x < N-1 && g[y][x+1])) o[y][x] = c;
+    }
+    return o;
+  };
+  const mirRows = spec => spec.map(([y, x1, x2]) => [y, N - 1 - x2, N - 1 - x1]);
+
+  /* ---------- kepala ---------- */
+  const HEAD = (() => {
+    const g = mk();
+    const ear = [[2,8,9],[3,7,10],[4,7,11],[5,7,12],[6,7,13]];
+    rows(g, ear, 'g'); rows(g, mirRows(ear), 'g');
+    rows(g, [[6,10,21],[7,8,23],[8,7,24],[9,6,25],[10,6,25],[11,6,25],[12,6,25],[13,6,25],[14,6,25],[15,6,25],[16,7,24],[17,8,23],[18,10,21],[19,12,19]], 'g');
+    // moncong / pipi putih
+    rows(g, [[13,14,17],[14,12,19],[15,11,20],[16,10,21],[17,10,21],[18,11,20],[19,13,18]], 'w');
+    // telinga dalam
+    both(g, [[9,3],[8,4],[9,4],[8,5],[9,5],[10,5]], 'p');
+    // corak tabby
+    px(g, [[14,7],[17,7],[15,8],[16,8],[15,9],[16,9]], 'd');
+    both(g, [[6,10],[7,10],[6,12],[7,12],[8,13]], 'd');
+    both(g, [[10,7],[9,8]], 'd');
+    return outline(g);
+  })();
+
+  /* ---------- badan ---------- */
+  const BODY = (() => {
+    const g = mk();
+    rows(g, [[19,11,20],[20,10,21],[21,9,22],[22,8,23],[23,8,23],[24,7,24],[25,6,25],[26,6,25],[27,6,25],[28,6,25],[29,7,24]], 'g');
+    // dada putih
+    rows(g, [[20,13,18],[21,12,19],[22,12,19],[23,12,19],[24,12,19],[25,13,18]], 'w');
+    // kaki depan
+    rows(g, [[26,10,14],[27,10,14],[28,10,14],[29,10,14]], 'w');
+    rows(g, [[26,17,21],[27,17,21],[28,17,21],[29,17,21]], 'w');
+    px(g, [[12,28],[12,29],[19,28],[19,29]], 's');
+    // paha
+    both(g, [[7,25],[7,26],[8,27],[8,28]], 'd');
+    px(g, [[15,26],[16,26],[15,27],[16,27],[15,28],[16,28]], 'd');
+    // sisi badan bergaris
+    both(g, [[9,22],[9,23],[8,24]], 'd');
+    return outline(g);
+  })();
+
+  /* ---------- ekor (2 frame) ---------- */
+  const tail = frame => {
+    const g = mk();
+    const A = [[25,28],[26,28],[26,27],[27,27],[27,26],[28,26],[28,25],[28,24],[28,23],[27,22],[27,21],[26,21]];
+    const B = [[25,28],[26,28],[27,28],[27,27],[28,27],[28,26],[29,26],[29,25],[29,24],[29,23],[28,22],[28,21]];
+    const path = frame ? B : A;
+    path.forEach(([x, y], i) => { g[y][x] = 'g'; g[y][x + 1] = g[y][x + 1] || 'g'; if (i % 4 === 2) { g[y][x] = 'd'; } });
+    return outline(g);
+  };
+  const TAIL = [tail(0), tail(1)];
+
+  /* ---------- wajah ---------- */
+  // anchor mata kiri (11,11), kanan (19,11) ; sprite di-mirror untuk mata kanan
+  const EYE = {
+    open:    [['k','n'],['k','k'],['k','k']],
+    blink:   [[null,null],['k','k'],[null,null]],
+    happy:   [[null,'k','k',null],['k',null,null,'k'],[null,null,null,null]],
+    flat:    [['k','k','k','k'],[null,'k','k',null],[null,null,null,null]],
+    sad:     [['k','n'],['k','k'],['k','n']],
+    narrow:  [[null,null,null,null],['k','k','k','k'],[null,'k','k',null]],
+  };
+  const drawPat = (g, pat, x0, y0, flipX = false, ch = null) => {
+    for (let j = 0; j < pat.length; j++) for (let i = 0; i < pat[j].length; i++) {
+      const c = pat[j][i]; if (!c) continue;
+      const xx = flipX ? x0 + (pat[j].length - 1 - i) : x0 + i;
+      const yy = y0 + j;
+      if (yy >= 0 && yy < N && xx >= 0 && xx < N) g[yy][xx] = ch || c;
+    }
+  };
+  const eyesFor = (g, kind, dx = 0) => {
+    const pat = EYE[kind]; const w = pat[0].length;
+    const lx = ((w === 4) ? 10 : 11) + dx, rx = ((w === 4) ? 18 : 19) + dx;
+    drawPat(g, pat, lx, 11);
+    drawPat(g, pat, rx, 11, true);
+  };
+  const BROW = {
+    angry: [[[9,9],[10,9],[11,10],[12,10]], 'k'],
+    sad:   [[[10,9],[11,8],[12,8]], 'k'],
+  };
+  const browsFor = (g, kind) => {
+    if (kind === 'angry') {
+      px(g, [[9,9],[10,9],[11,10],[12,10]], 'k'); px(g, mir([[9,9],[10,9],[11,10],[12,10]]), 'k');
+    } else if (kind === 'sad') {
+      px(g, [[10,9],[11,8],[12,8]], 'k'); px(g, mir([[10,9],[11,8],[12,8]]), 'k');
+    } else if (kind === 'smug') {
+      px(g, [[10,9],[11,9],[12,8]], 'k');           // alis kiri naik
+      px(g, mir([[10,10],[11,10]]), 'k');            // alis kanan turun
+    }
+  };
+  const noseFor = g => { px(g, [[15,14],[16,14]], 'P'); };
+  const MOUTH = {
+    w:      [[14,15],[15,16],[16,16],[17,15]],
+    smile:  [[13,15],[14,16],[15,16],[16,16],[17,16],[18,15]],
+    flat:   [[14,16],[15,16],[16,16],[17,16]],
+    frown:  [[14,16],[15,15],[16,15],[17,16]],
+    smirk:  [[14,16],[15,16],[16,16],[17,15],[18,15]],
+    grit:   [[13,16],[14,16],[15,16],[16,16],[17,16],[18,16]],
+  };
+  const mouthFor = (g, closed, open) => {
+    if (open === 0) { px(g, MOUTH[closed], 'k'); return; }
+    if (open === 1) { px(g, [[15,15],[16,15],[15,16],[16,16]], 'k'); px(g, [[15,16],[16,16]], 'z'); return; }
+    px(g, [[14,15],[15,15],[16,15],[17,15],[14,16],[17,16],[15,17],[16,17]], 'k');
+    px(g, [[15,16],[16,16]], 'z');
+  };
+  const blushFor = (g) => { both(g, [[9,15],[10,15]], 'p'); };
+
+  /* ---------- efek ---------- */
+  const SWEAT = [['.b.'],['bwb'.replace('w','n')],['bbb'],['.b.']].map(r => r[0]);
+  const spr = (g, rowsStr, x0, y0, map) => {
+    rowsStr.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') { const c = map[ch] || ch; const x = x0 + i, y = y0 + j; if (x >= 0 && x < N && y >= 0 && y < N) g[y][x] = c; } }));
+  };
+  const drawSweat = (g, x, y) => spr(g, ['.b.', 'bbb', 'bnb', '.b.'], x, y, {});
+  const drawAnger = (g, x, y, big) => spr(g, big ? ['rr..rr','r....r','......','......','r....r','rr..rr'] : ['r..r','....','....','r..r'].map((r,i)=>r), x, y, {});
+  const drawHeadset = (g) => {
+    // pita kepala
+    px(g, [[11,5],[12,5],[13,5],[14,4],[15,4],[16,4],[17,4],[18,5],[19,5],[20,5]], 's');
+    px(g, [[10,6],[9,7],[8,8],[7,9],[6,10]], 's'); px(g, mir([[10,6],[9,7],[8,8],[7,9],[6,10]]), 's');
+    px(g, [[11,4],[12,4],[19,4],[20,4]], 'k'); px(g, [[13,4],[18,4],[10,5],[21,5],[9,6],[22,6],[8,7],[23,7],[7,8],[24,8],[6,9],[25,9]], 'k');
+    // bantalan telinga (amber) kiri & kanan
+    rows(g, [[10,3,6],[11,3,6],[12,3,6],[13,3,6],[14,3,6],[15,3,6]], 'y');
+    rows(g, [[10,25,28],[11,25,28],[12,25,28],[13,25,28],[14,25,28],[15,25,28]], 'y');
+    rows(g, [[12,4,5],[13,4,5]], 'h');
+    rows(g, [[12,26,27],[13,26,27]], 'h');
+    px(g, [[3,10],[3,15],[6,10],[6,15],[25,10],[25,15],[28,10],[28,15]], 'o');
+    px(g, [[2,11],[2,12],[2,13],[2,14],[29,11],[29,12],[29,13],[29,14]], 'k');
+  };
+  const drawNote = (g, x, y, v) => {
+    if (v === 0) spr(g, ['..yy.', '..y.y', '..y..', 'yyy..', 'yyy..'], x, y, {});
+    else spr(g, ['.yyyyy', '.y...y', '.y...y', 'yy..yy', 'yy..yy'], x, y, {});
+  };
+
+  const EXPR = {
+    normal: { eyes:'open',  closed:'w',     brow:null },
+    happy:  { eyes:'happy', closed:'smile', brow:null, blush:true },
+    annoyed:{ eyes:'flat',  closed:'flat',  brow:null, sweat:true },
+    smug:   { eyes:'flat',  closed:'smirk', brow:'smug', anger:true },
+    sad:    { eyes:'sad',   closed:'frown', brow:'sad' },
+    angry:  { eyes:'narrow',closed:'grit',  brow:'angry', anger:true },
+    enjoy:  { eyes:'happy', closed:'smile', brow:null, blush:true },
+  };
+
+  // render ke kanvas
+  function draw(ctx, S, st) {
+    const bob = st.bob | 0;
+    ctx.clearRect(0, 0, N * S, N * S);
+    const put = (g, ox = 0, oy = 0) => {
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const c = g[y][x]; if (!c) continue;
+        const X = x + ox, Y = y + oy; if (X < 0 || Y < 0 || X >= N || Y >= N) continue;
+        ctx.fillStyle = PAL[c] || c; ctx.fillRect(X * S, Y * S, S, S);
+      }
+    };
+    put(TAIL[st.tail ? 1 : 0]);
+    put(BODY);
+    // kepala + wajah digambar di grid sementara agar bob ikut
+    const g = HEAD.map(r => r.slice());
+    const ex = EXPR[st.mood] || EXPR.normal;
+    const blinkNow = st.blink && st.mood !== 'enjoy' && st.mood !== 'happy';
+    eyesFor(g, blinkNow ? 'blink' : ex.eyes, st.look | 0);
+    if (ex.brow) browsFor(g, ex.brow);
+    noseFor(g);
+    if (ex.blush) blushFor(g);
+    mouthFor(g, ex.closed, st.mouth | 0);
+    if (st.headset) drawHeadset(g);
+    put(g, 0, bob);
+    // efek (tidak ikut bob)
+    const fx = mk();
+    if (st.mood === 'annoyed' && ex.sweat) drawSweat(fx, 26, 5 + ((st.t | 0) % 2));
+    if ((st.mood === 'smug' || st.mood === 'angry') && ex.anger) drawAnger(fx, 25, 0, ((st.t | 0) % 2) === 0);
+    (st.notes || []).forEach(n => drawNote(fx, n.x | 0, n.y | 0, n.v));
+    put(fx);
+  }
+  return { draw, N, PAL };
+})();
+const Cat=(()=>{const cv=$('cat'),cx=cv.getContext('2d'),mx=$('mini').getContext('2d');
+const st={mood:'normal',mouth:0,blink:false,bob:0,tail:false,look:0,headset:false,notes:[],t:0};
+let k=0,dancing=false,until=0;
+setInterval(()=>{if(document.hidden)return;k++;st.t=k/10;
+ if(until&&k>until){st.mood=st.headset?'enjoy':'normal';until=0}
+ st.bob=dancing?(k%4<2?0:2):k%36<18?0:1;st.blink=k%37<2;st.look=k%70<8?-1:k%110<8?1:0;st.tail=dancing?k%4<2:k%50<12&&k%6<3;
+ if(st.headset){if(k%7===0)st.notes.push({x:k%14?1:25,y:8,v:k%14?0:1});st.notes.forEach(n=>n.y-=.4);st.notes=st.notes.filter(n=>n.y>-5)}else st.notes.length=0;
+ cv.style.transform=dancing?`translateX(${[0,-7,0,7][(k>>1)%4]}px) rotate(${[-8,0,8,0][(k>>1)%4]}deg)`:'';
+ Sprite.draw(cx,4,st);mx.clearRect(0,0,128,128);mx.drawImage(cv,0,0);
+ if(dancing)gauge()},100);
+function gauge(){const g=$('gauge').getContext('2d');g.clearRect(0,0,40,26);
+ ['#10c040','#9aca3c','#ffcc33','#ff6a00','#ee1111'].forEach((c,i)=>{g.fillStyle=c;for(let a=i*36+2;a<i*36+35;a+=3)for(let q=12;q<19;q++){const A=Math.PI*(1+a/180);g.fillRect(Math.round(20+Math.cos(A)*q),Math.round(21+Math.sin(A)*q),1,1)}});
+ g.fillStyle='#17324d';const A=Math.PI*(k%4<2?1.07:1.12);for(let q=0;q<16;q++)g.fillRect(Math.round(20+Math.cos(A)*q),Math.round(21+Math.sin(A)*q),2,1);g.fillRect(18,20,4,4)}
+return{st,mood(m,ms){st.mood=m;until=ms?k+ms/100:0},music(on){st.headset=on;st.mood=on?'enjoy':'normal';until=0},dance(on){dancing=on;st.headset=on;st.mood=on?'happy':'normal';until=0}}})();
+let typer,hide;
+function say(sym,...a){const words=rnd(a).split(' ');let i=0;clearInterval(typer);clearTimeout(hide);
+ const mood={'♥':'happy','!':'annoyed','…':'sad','♪':'happy','zZ':'enjoy','?':'smug'}[sym]||'normal';
+ const f=$('float'),far=scrollY>170;$('say').hidden=false;$('facts').style.opacity=0;f.classList.toggle('out',!far);
+ typer=setInterval(()=>{const t=words.slice(0,++i).join(' ');$('say').textContent=t;f.querySelector('span').textContent=t;Cat.st.mouth=i%2;
+  if(i>=words.length){clearInterval(typer);Cat.st.mouth=0;hide=setTimeout(()=>{$('say').hidden=true;$('facts').style.opacity=1;f.classList.add('out')},4500)}},140);
+ if(!document.body.classList.contains('dance'))Cat.mood(mood,words.length*140+2000)}
+function facts(){const e=Object.entries(sel);$('fN').textContent=e.length+' aplikasi';const l=e[e.length-1];$('fL').textContent=l?name(l[1]):'belum ada'}
+function draw(){facts();const q=$('q').value.toLowerCase();
+ $('list').innerHTML=apps.filter(a=>(a.p+a.l).toLowerCase().includes(q)&&(filter==='all'||(filter==='on'?sel[a.p]:user.has(a.p)))).sort((a,b)=>!!sel[b.p]-!!sel[a.p]||a.l.localeCompare(b.l)).map(a=>`<div class="app" data-p="${a.p}"><span class="ph"><img src="ksu://icon/${a.p}" alt="" onerror="this.remove()"></span><div>${a.l.replace(/</g,'&lt;')}<small>${a.p}</small></div><button class="${sel[a.p]?'on':''}">${name(sel[a.p])||'Asli'}</button></div>`).join('')||'<p class="sub">Belum ada aplikasi di sini.</p>'}
+const list=async f=>(await sh('pm list packages '+f)).o.split('\n').map(s=>s.replace('package:','').trim()).filter(s=>/^[\w.]+$/.test(s));
+async function load(){
+ (await sh(`cat ${MOD}/apps.conf`)).o.split('\n').forEach(l=>{const[p,c]=l.split('|');if(name(c))sel[p]=c});
+ let all=await list(''),u=await list('-3');if(!window.ksu)all=u=['com.google.android.apps.photos','com.contoh.game'];
+ user=new Set(u);let info=[];try{info=JSON.parse(ksu.getPackagesInfo(JSON.stringify(all)))}catch(e){}
+ const lab=new Map(info.map(i=>[i.packageName,i.appLabel]));apps=all.map(p=>({p,l:lab.get(p)||p}));draw();
+ const ok=!(await sh(`ls ${MOD}/zygisk/*.so`)).e;$('stat').textContent=ok?`Mesin spoof terpasang, ${Object.keys(sel).length} aplikasi aktif`:'Mesin spoof belum terpasang';
+}
+$('list').onclick=e=>{const r=e.target.closest('.app');if(!r)return;cur=r.dataset.p;$('dname').textContent=apps.find(a=>a.p===cur).l;
+ $('grid').innerHTML=[['','Asli (matikan)'],...P].map(([c,t])=>`<button data-c="${c}" class="${(sel[cur]||'')===c?'on':''}">${t}</button>`).join('');$('dlg').showModal();say('?','Yang ini mau jadi Pixel apa?','Hmm, pilih satu. Aku catat!')};
+$('dlg').onclick=async e=>{if(e.target===$('dlg'))return $('dlg').close();const c=e.target.dataset.c;if(c===undefined)return;$('dlg').close();
+ const next={...sel};c?next[cur]=c:delete next[cur];
+ const data=Object.entries(next).map(([p,d])=>`${p}|${d}|${name(d)}\n`).join('');
+ const w=await sh(`echo '${btoa(data)}' | base64 -d > ${MOD}/apps.conf && chmod 644 ${MOD}/apps.conf && am force-stop ${cur}`);
+ if(w.e)return say('!','Gagal menyimpan! Cek izin root untuk modul ini.');
+ sel=next;draw();c?say('♥',`Meong! Sekarang dia ${name(c)}. Buka lagi aplikasinya, ya.`,`${name(c)} terpasang. Aku hebat, kan?`):say('…','Dia kembali jadi dirinya sendiri.','Dadah, Pixel sementara…')};
+$('q').oninput=()=>{if($('q').value==='/lowcortisol'){$('q').value='';party(true)}draw()};
+document.querySelector('.tabs').onclick=e=>{const f=e.target.dataset.f;if(!f)return;filter=f;for(const b of e.currentTarget.children)b.classList.toggle('on',b===e.target);draw()};
+/* lagu dimuat dulu sebagai blob, supaya play() langsung jalan saat diketuk */
+const song=new Audio();song.loop=true;
+fetch('song.m4a').then(r=>r.blob()).then(b=>song.src=URL.createObjectURL(new Blob([b],{type:'audio/mp4'}))).catch(()=>song.src='song.m4a');
+function party(on){document.body.classList.toggle('dance',on);Cat.dance(on);
+ if(on){scrollTo(0,0);song.currentTime=0;song.play().catch(e=>{party(false);say('!','Lagunya gagal diputar: '+e.name)})}
+ else{song.pause();say('♪','Kortisol rendah. Eksperimen tari berhasil.','Fiuh, kakiku pegal. Seru, kan?')}}
+let taps=0,tt;$('title').onclick=()=>{clearTimeout(tt);tt=setTimeout(()=>taps=0,1500);if(++taps===5){taps=0;party(!document.body.classList.contains('dance'))}};
+let touch=0,th;$('cat').onclick=()=>{if(document.body.classList.contains('dance'))return party(false);clearTimeout(th);th=setTimeout(()=>touch=0,7000);
+ if(++touch<3)say('♥','Meong! Dielus itu enak.','Halo, ada yang bisa Bosku bantu?');
+ else if(touch<6)say('?','Hei, kumisku jangan ditarik.','Lagi serius nih, jangan colek terus.');
+ else say('!','Cukup! Aku cakar nanti!','Kalau bosan, ketuk judul 5 kali saja!')};
+const tunes=new Audio();let idle,resting=false;
+function rest(){clearTimeout(idle);if(resting){resting=false;tunes.pause();Cat.music(false);say('♥','Eh, kamu balik lagi. Headset-nya kucopot dulu.','Siap, Bos sudah bangun.')}
+ idle=setTimeout(async()=>{if(document.body.classList.contains('dance'))return rest();resting=true;Cat.music(true);say('zZ','Sepi nih… aku dengerin lagu dulu ya.','Pakai headset dulu, panggil aja kalau perlu.');
+  try{const b=await(await fetch(`music${1+(Math.random()*2|0)}.m4a`)).blob();if(!resting)return;tunes.src=URL.createObjectURL(new Blob([b],{type:'audio/mp4'}));await tunes.play()}catch(e){}},30000)}
+['pointerdown','scroll','input'].forEach(v=>addEventListener(v,rest,true));rest();
+$('q').onfocus=()=>say('?','Mau nyari aplikasi apa, Bos?','Ketik namanya, biar Bosku bantu intip.');
+document.querySelector('.tabs').addEventListener('click',e=>{const t={user:'Ini aplikasi yang kamu pasang sendiri.',on:'Ini daftar yang lagi nyamar jadi Pixel.',all:'Semua aplikasi, termasuk bawaan sistem. Hati-hati ya.'}[e.target.dataset.f];if(t)say('?',t)});
+let first=true;try{first=!localStorage.getItem('met');localStorage.setItem('met','1')}catch(e){}
+first?say('♥','Halo! Aku Bosku. Ketuk satu aplikasi lalu pilih Pixel-nya. Aku kucing penjaga lab-mu.'):say('♪','Selamat datang, Kak.','Asisten datang! Mau coba Pixel apa hari ini?');
+load();
+</script></body></html>
