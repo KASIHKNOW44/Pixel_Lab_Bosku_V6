@@ -17,14 +17,21 @@ button.on{background:var(--a);color:#fff;font-weight:700}
 .app div{flex:1;min-width:0;overflow-wrap:anywhere}.app small{display:block;color:var(--m);font-size:11px}
 dialog{width:100%;max-width:100%;margin:auto 0 0;max-height:75vh;background:var(--s);color:var(--t);border:0;border-radius:22px 22px 0 0;padding:16px}
 dialog::backdrop{background:#000a}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.sub{margin:8px 2px 0}[data-theme=dark]{--bg:#0d1b2a;--s:#16293b;--s2:#21394f;--line:#ffffff1c;--t:#eaf6ff;--m:#93abc0;color-scheme:dark}
+#hero{position:relative;border-radius:20px;overflow:hidden;aspect-ratio:21/9;background:linear-gradient(135deg,#1fa89a,#7bd8c8 55%,#ff9ab4);display:flex;align-items:center;padding:16px;color:#fff;user-select:none}
+#hero h1{font-size:28px;text-shadow:0 2px 0 #17324d55}#bimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#gear{position:absolute;top:10px;right:10px;z-index:2;background:#0007;color:#fff}.row{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
 </style></head><body>
-<h1 id="title">Pixel Lab</h1><p class="sub" id="stat">Memeriksa lab…</p>
+<div id="hero"><h1 id="title">Pixel Lab</h1><img id="bimg" alt="" hidden><button id="gear" aria-label="Pengaturan">⚙</button></div><p class="sub" id="stat">Memeriksa lab…</p>
 <div class="card" id="stage"><canvas id="cat" width="128" height="128" role="button" aria-label="Bosku si kucing oren"></canvas>
-<div id="right"><div id="facts">Di-spoof<b id="fN">0</b>Pixel terakhir<b id="fL">belum ada</b></div><div class="bubble" id="say" aria-live="polite" hidden></div><canvas id="gauge" width="40" height="26" aria-label="Cortisol low"></canvas></div></div>
+<div id="right"><div id="facts"><span data-t="Di-spoof">Di-spoof</span><b id="fN">0</b><span data-t="Pixel terakhir">Pixel terakhir</span><b id="fL">belum ada</b></div><div class="bubble" id="say" aria-live="polite" hidden></div><canvas id="gauge" width="40" height="26" aria-label="Cortisol low"></canvas></div></div>
 <div class="bubble out" id="float"><canvas id="mini" width="128" height="128"></canvas><span></span></div>
 <input type="search" id="q" placeholder="Cari aplikasi…">
-<div class="tabs"><button data-f="user" class="on">Aplikasimu</button><button data-f="on">Di-spoof</button><button data-f="all">Semua</button></div>
+<div class="tabs"><button data-t="Aplikasimu" data-f="user" class="on">Aplikasimu</button><button data-t="Di-spoof" data-f="on">Di-spoof</button><button data-t="Semua" data-f="all">Semua</button></div>
 <div id="list"></div>
+<dialog id="set"><b data-t="Bahasa">Bahasa</b><div class="row"><button data-lang="id">Indonesia</button><button data-lang="en">English</button></div>
+<b data-t="Tema">Tema</b><div class="row"><button data-th="auto" data-t="Otomatis">Otomatis</button><button data-th="light" data-t="Terang">Terang</button><button data-th="dark" data-t="Gelap">Gelap</button></div>
+<b>Banner</b><div class="row"><button id="bpick" data-t="Ganti banner">Ganti banner</button><button id="bdef" data-t="Kembalikan bawaan">Kembalikan bawaan</button><input type="file" id="bfile" accept="image/*" hidden></div></dialog>
 <dialog id="dlg"><b id="dname"></b><div class="grid" id="grid"></div></dialog>
 <script>
 const $=id=>document.getElementById(id),MOD='/data/adb/modules/PixelLabBosku';
@@ -237,45 +244,49 @@ function gauge(){const g=$('gauge').getContext('2d');g.clearRect(0,0,40,26);
  ['#10c040','#9aca3c','#ffcc33','#ff6a00','#ee1111'].forEach((c,i)=>{g.fillStyle=c;for(let a=i*36+2;a<i*36+35;a+=3)for(let q=12;q<19;q++){const A=Math.PI*(1+a/180);g.fillRect(Math.round(20+Math.cos(A)*q),Math.round(21+Math.sin(A)*q),1,1)}});
  g.fillStyle='#17324d';const A=Math.PI*(k%4<2?1.07:1.12);for(let q=0;q<16;q++)g.fillRect(Math.round(20+Math.cos(A)*q),Math.round(21+Math.sin(A)*q),2,1);g.fillRect(18,20,4,4)}
 return{st,mood(m,ms){st.mood=m;until=ms?k+ms/100:0},music(on){st.headset=on;st.mood=on?'enjoy':'normal';until=0},dance(on){dancing=on;st.headset=on;st.mood=on?'happy':'normal';until=0}}})();
+const EN={"Memeriksa lab…": "Checking the lab…", "Di-spoof": "Spoofed", "Pixel terakhir": "Latest Pixel", "belum ada": "none yet", " aplikasi": " apps", "Aplikasimu": "Your apps", "Semua": "All", "Cari aplikasi…": "Search apps…", "Asli": "Original", "Asli (matikan)": "Original (off)", "Belum ada aplikasi di sini.": "No apps here yet.", "Bahasa": "Language", "Tema": "Theme", "Otomatis": "Auto", "Terang": "Light", "Gelap": "Dark", "Ganti banner": "Change banner", "Kembalikan bawaan": "Restore default", "Mesin spoof terpasang, {n} aplikasi aktif": "Spoof engine installed, {n} apps active", "Mesin spoof belum terpasang": "Spoof engine not installed", "Yang ini mau jadi Pixel apa?": "Which Pixel should this one be?", "Hmm, pilih satu. Aku catat!": "Hmm, pick one. I'll note it!", "Gagal menyimpan! Cek izin root untuk modul ini.": "Save failed! Check this module's root access.", "Meong! Sekarang dia {p}. Buka lagi aplikasinya, ya.": "Meow! It's a {p} now. Reopen the app.", "{p} terpasang. Aku hebat, kan?": "{p} is set. I'm good, right?", "Dia kembali jadi dirinya sendiri.": "It's back to being itself.", "Dadah, Pixel sementara…": "Bye, temporary Pixel…", "Lagunya gagal diputar.": "The song failed to play.", "Kortisol rendah. Eksperimen tari berhasil.": "Low cortisol. Dance experiment complete.", "Fiuh, kakiku pegal. Seru, kan?": "Phew, my paws ache. Fun, right?", "Meong! Dielus itu enak.": "Meow! Pets feel nice.", "Halo, ada yang bisa Bosku bantu?": "Hi, can Bosku help?", "Hei, kumisku jangan ditarik.": "Hey, don't pull my whiskers.", "Lagi serius nih, jangan colek terus.": "I'm busy, stop poking.", "Cukup! Aku cakar nanti!": "Enough, or I'll scratch!", "Ngambek nih. Bujuk aku pakai kata manis.": "Now I'm sulking. Say something sweet.", "Eh, kamu balik lagi. Headset-nya kucopot dulu.": "Oh, you're back. Headset off.", "Siap, Bos sudah bangun.": "Ready, the boss is awake.", "Sepi nih… aku dengerin lagu dulu ya.": "So quiet… I'll listen to a song.", "Pakai headset dulu, panggil aja kalau perlu.": "Headset on, call me if needed.", "Mau nyari aplikasi apa, Bos?": "Which app are you after?", "Ketik namanya, biar Bosku bantu intip.": "Type the name, I'll peek.", "Ini aplikasi yang kamu pasang sendiri.": "These are apps you installed.", "Ini daftar yang lagi nyamar jadi Pixel.": "These are posing as Pixels.", "Semua aplikasi, termasuk bawaan sistem. Hati-hati ya.": "All apps, system ones too. Careful.", "Halo! Aku Bosku. Ketuk satu aplikasi lalu pilih Pixel-nya. Aku kucing penjaga lab-mu.": "Hi! I'm Bosku, your lab cat. Tap an app and pick its Pixel.", "Selamat datang, Kak.": "Welcome back.", "Asisten datang! Mau coba Pixel apa hari ini?": "You're here! Which Pixel today?", "Bahasa diganti.": "Language changed.", "Banner baru sudah terpasang.": "New banner is up.", "Banner gagal diganti.": "Couldn't change the banner."};
+const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}};
+let LANG=pref('lang')||'id',TH=pref('theme')||'auto';
+const T=k=>LANG==='en'&&EN[k]||k;
 let typer,hide;
-function say(sym,...a){const words=rnd(a).split(' ');let i=0;clearInterval(typer);clearTimeout(hide);
+function say(sym,...a){const words=T(rnd(a)).replace('{p}',say.p).split(' ');let i=0;clearInterval(typer);clearTimeout(hide);
  const mood={'♥':'happy','!':'annoyed','…':'sad','♪':'happy','zZ':'enjoy','?':'smug'}[sym]||'normal';
  const f=$('float'),far=scrollY>170;$('say').hidden=false;$('facts').style.opacity=0;f.classList.toggle('out',!far);
  typer=setInterval(()=>{const t=words.slice(0,++i).join(' ');$('say').textContent=t;f.querySelector('span').textContent=t;Cat.st.mouth=i%2;
   if(i>=words.length){clearInterval(typer);Cat.st.mouth=0;hide=setTimeout(()=>{$('say').hidden=true;$('facts').style.opacity=1;f.classList.add('out')},4500)}},140);
  if(!document.body.classList.contains('dance'))Cat.mood(mood,words.length*140+2000)}
-function facts(){const e=Object.entries(sel);$('fN').textContent=e.length+' aplikasi';const l=e[e.length-1];$('fL').textContent=l?name(l[1]):'belum ada'}
+function facts(){const e=Object.entries(sel);$('fN').textContent=e.length+T(' aplikasi');const l=e[e.length-1];$('fL').textContent=l?name(l[1]):T('belum ada')}
 function draw(){facts();const q=$('q').value.toLowerCase();
- $('list').innerHTML=apps.filter(a=>(a.p+a.l).toLowerCase().includes(q)&&(filter==='all'||(filter==='on'?sel[a.p]:user.has(a.p)))).sort((a,b)=>!!sel[b.p]-!!sel[a.p]||a.l.localeCompare(b.l)).map(a=>`<div class="app" data-p="${a.p}"><span class="ph"><img src="ksu://icon/${a.p}" alt="" onerror="this.remove()"></span><div>${a.l.replace(/</g,'&lt;')}<small>${a.p}</small></div><button class="${sel[a.p]?'on':''}">${name(sel[a.p])||'Asli'}</button></div>`).join('')||'<p class="sub">Belum ada aplikasi di sini.</p>'}
+ $('list').innerHTML=apps.filter(a=>(a.p+a.l).toLowerCase().includes(q)&&(filter==='all'||(filter==='on'?sel[a.p]:user.has(a.p)))).sort((a,b)=>!!sel[b.p]-!!sel[a.p]||a.l.localeCompare(b.l)).map(a=>`<div class="app" data-p="${a.p}"><span class="ph"><img src="ksu://icon/${a.p}" alt="" onerror="this.remove()"></span><div>${a.l.replace(/</g,'&lt;')}<small>${a.p}</small></div><button class="${sel[a.p]?'on':''}">${name(sel[a.p])||T('Asli')}</button></div>`).join('')||`<p class="sub">${T('Belum ada aplikasi di sini.')}</p>`}
 const list=async f=>(await sh('pm list packages '+f)).o.split('\n').map(s=>s.replace('package:','').trim()).filter(s=>/^[\w.]+$/.test(s));
 async function load(){
  (await sh(`cat ${MOD}/apps.conf`)).o.split('\n').forEach(l=>{const[p,c]=l.split('|');if(name(c))sel[p]=c});
  let all=await list(''),u=await list('-3');if(!window.ksu)all=u=['com.google.android.apps.photos','com.contoh.game'];
  user=new Set(u);let info=[];try{info=JSON.parse(ksu.getPackagesInfo(JSON.stringify(all)))}catch(e){}
  const lab=new Map(info.map(i=>[i.packageName,i.appLabel]));apps=all.map(p=>({p,l:lab.get(p)||p}));draw();
- const ok=!(await sh(`ls ${MOD}/zygisk/*.so`)).e;$('stat').textContent=ok?`Mesin spoof terpasang, ${Object.keys(sel).length} aplikasi aktif`:'Mesin spoof belum terpasang';
+ const ok=!(await sh(`ls ${MOD}/zygisk/*.so`)).e;$('stat').textContent=ok?T('Mesin spoof terpasang, {n} aplikasi aktif').replace('{n}',Object.keys(sel).length):T('Mesin spoof belum terpasang');
 }
 $('list').onclick=e=>{const r=e.target.closest('.app');if(!r)return;cur=r.dataset.p;$('dname').textContent=apps.find(a=>a.p===cur).l;
- $('grid').innerHTML=[['','Asli (matikan)'],...P].map(([c,t])=>`<button data-c="${c}" class="${(sel[cur]||'')===c?'on':''}">${t}</button>`).join('');$('dlg').showModal();say('?','Yang ini mau jadi Pixel apa?','Hmm, pilih satu. Aku catat!')};
+ $('grid').innerHTML=[['',T('Asli (matikan)')],...P].map(([c,t])=>`<button data-c="${c}" class="${(sel[cur]||'')===c?'on':''}">${t}</button>`).join('');$('dlg').showModal();say('?','Yang ini mau jadi Pixel apa?','Hmm, pilih satu. Aku catat!')};
 $('dlg').onclick=async e=>{if(e.target===$('dlg'))return $('dlg').close();const c=e.target.dataset.c;if(c===undefined)return;$('dlg').close();
  const next={...sel};c?next[cur]=c:delete next[cur];
  const data=Object.entries(next).map(([p,d])=>`${p}|${d}|${name(d)}\n`).join('');
  const w=await sh(`echo '${btoa(data)}' | base64 -d > ${MOD}/apps.conf && chmod 644 ${MOD}/apps.conf && am force-stop ${cur}`);
  if(w.e)return say('!','Gagal menyimpan! Cek izin root untuk modul ini.');
- sel=next;draw();c?say('♥',`Meong! Sekarang dia ${name(c)}. Buka lagi aplikasinya, ya.`,`${name(c)} terpasang. Aku hebat, kan?`):say('…','Dia kembali jadi dirinya sendiri.','Dadah, Pixel sementara…')};
+ sel=next;draw();say.p=name(c);c?say('♥','Meong! Sekarang dia {p}. Buka lagi aplikasinya, ya.','{p} terpasang. Aku hebat, kan?'):say('…','Dia kembali jadi dirinya sendiri.','Dadah, Pixel sementara…')};
 $('q').oninput=()=>{if($('q').value==='/lowcortisol'){$('q').value='';party(true)}draw()};
 document.querySelector('.tabs').onclick=e=>{const f=e.target.dataset.f;if(!f)return;filter=f;for(const b of e.currentTarget.children)b.classList.toggle('on',b===e.target);draw()};
 /* lagu dimuat dulu sebagai blob, supaya play() langsung jalan saat diketuk */
 const song=new Audio();song.loop=true;
 fetch('song.m4a').then(r=>r.blob()).then(b=>song.src=URL.createObjectURL(new Blob([b],{type:'audio/mp4'}))).catch(()=>song.src='song.m4a');
 function party(on){document.body.classList.toggle('dance',on);Cat.dance(on);
- if(on){scrollTo(0,0);song.currentTime=0;song.play().catch(e=>{party(false);say('!','Lagunya gagal diputar: '+e.name)})}
+ if(on){scrollTo(0,0);song.currentTime=0;song.play().catch(e=>{party(false);say('!','Lagunya gagal diputar.')})}
  else{song.pause();say('♪','Kortisol rendah. Eksperimen tari berhasil.','Fiuh, kakiku pegal. Seru, kan?')}}
-let taps=0,tt;$('title').onclick=()=>{clearTimeout(tt);tt=setTimeout(()=>taps=0,1500);if(++taps===5){taps=0;party(!document.body.classList.contains('dance'))}};
+let taps=0,tt;$('hero').onclick=()=>{clearTimeout(tt);tt=setTimeout(()=>taps=0,1500);if(++taps===5){taps=0;party(!document.body.classList.contains('dance'))}};
 let touch=0,th;$('cat').onclick=()=>{if(document.body.classList.contains('dance'))return party(false);clearTimeout(th);th=setTimeout(()=>touch=0,7000);
  if(++touch<3)say('♥','Meong! Dielus itu enak.','Halo, ada yang bisa Bosku bantu?');
  else if(touch<6)say('?','Hei, kumisku jangan ditarik.','Lagi serius nih, jangan colek terus.');
- else say('!','Cukup! Aku cakar nanti!','Kalau bosan, ketuk judul 5 kali saja!')};
+ else say('!','Cukup! Aku cakar nanti!','Ngambek nih. Bujuk aku pakai kata manis.')};
 const tunes=new Audio();let idle,resting=false;
 function rest(){clearTimeout(idle);if(resting){resting=false;tunes.pause();Cat.music(false);say('♥','Eh, kamu balik lagi. Headset-nya kucopot dulu.','Siap, Bos sudah bangun.')}
  idle=setTimeout(async()=>{if(document.body.classList.contains('dance'))return rest();resting=true;Cat.music(true);say('zZ','Sepi nih… aku dengerin lagu dulu ya.','Pakai headset dulu, panggil aja kalau perlu.');
@@ -285,5 +296,23 @@ $('q').onfocus=()=>say('?','Mau nyari aplikasi apa, Bos?','Ketik namanya, biar B
 document.querySelector('.tabs').addEventListener('click',e=>{const t={user:'Ini aplikasi yang kamu pasang sendiri.',on:'Ini daftar yang lagi nyamar jadi Pixel.',all:'Semua aplikasi, termasuk bawaan sistem. Hati-hati ya.'}[e.target.dataset.f];if(t)say('?',t)});
 let first=true;try{first=!localStorage.getItem('met');localStorage.setItem('met','1')}catch(e){}
 first?say('♥','Halo! Aku Bosku. Ketuk satu aplikasi lalu pilih Pixel-nya. Aku kucing penjaga lab-mu.'):say('♪','Selamat datang, Kak.','Asisten datang! Mau coba Pixel apa hari ini?');
-load();
+function ui(){document.documentElement.lang=LANG;
+ const dark=TH==='dark'||(TH==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);document.documentElement.dataset.theme=dark?'dark':'light';
+ document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T(e.dataset.t));$('q').placeholder=T('Cari aplikasi…');
+ document.querySelectorAll('#set [data-lang],#set [data-th]').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG||b.dataset.th===TH));facts()}
+$('gear').onclick=e=>{e.stopPropagation();$('set').showModal()};
+$('set').onclick=e=>{const d=e.target.dataset;if(e.target===$('set'))return $('set').close();
+ if(d.lang){pref('lang',LANG=d.lang);ui();draw();load();say('♪','Bahasa diganti.')}if(d.th){pref('theme',TH=d.th);ui()}};
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',ui);
+function banner(u){const ok=u.startsWith('data:image/jpeg;base64,');$('bimg').hidden=!ok;$('title').hidden=ok;if(ok)$('bimg').src=u}
+$('bpick').onclick=()=>$('bfile').click();
+$('bfile').onchange=async()=>{const file=$('bfile').files[0];$('bfile').value='';if(!file)return;$('set').close();
+ try{const im=await createImageBitmap(file),c=document.createElement('canvas');c.width=1050;c.height=450;
+  const k=Math.max(1050/im.width,450/im.height);c.getContext('2d').drawImage(im,(1050-im.width*k)/2,(450-im.height*k)/2,im.width*k,im.height*k);
+  const u=c.toDataURL('image/jpeg',.82),tmp=MOD+'/banner.tmp';let r=await sh(`: > ${tmp}`);
+  for(let i=0;i<u.length&&!r.e;i+=40000)r=await sh(`printf %s '${u.slice(i,i+40000)}' >> ${tmp}`);
+  if(r.e||(await sh(`mv ${tmp} ${MOD}/banner.b64`)).e)throw 0;banner(u);say('♥','Banner baru sudah terpasang.')}catch(e){say('!','Banner gagal diganti.')}};
+$('bdef').onclick=async()=>{await sh(`rm -f ${MOD}/banner.b64`);banner('');$('set').close()};
+sh(`cat ${MOD}/banner.b64`).then(r=>banner(r.o.trim()));
+ui();load();
 </script></body></html>

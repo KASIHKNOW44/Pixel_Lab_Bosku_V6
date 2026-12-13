@@ -16,5 +16,5 @@ jobs:
           done
       - uses: actions/upload-artifact@v4
         with:
-          name: Pixel_Lab_Bosku_V6
+          name: Pixel_Lab_Bosku_V8
           path: module/

@@ -24,6 +24,7 @@ public:
         int dir = api->getModuleDir();
         if (dir < 0) return;
         int fd = openat(dir, "apps.conf", O_RDONLY | O_CLOEXEC);
+        close(dir);   // jangan tinggalkan fd folder modul di proses aplikasi
         if (fd < 0) return;
         FILE *f = fdopen(fd, "r");
         if (!f) { close(fd); return; }
